@@ -225,3 +225,9 @@ input::placeholder { color: #8a7d85; }
 .inverser svg { width: 22px; height: 22px; }
 .inverser:active { transform: scale(.9); }
 @media (hover: hover) { .inverser:hover { transform: rotate(180deg); transition-duration: .45s; } }
+
+/* Thermomètre du mode Escalade */
+.thermo { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 8px 2px 0; }
+.thermo .nom-palier { font: 20px/1 var(--display); letter-spacing: .04em; color: var(--c); min-width: 4.4em; }
+.thermo .tube { flex: 1; height: 7px; border-radius: 4px; background: var(--surface); overflow: hidden; }
+.thermo .mercure { display: block; height: 100%; background: var(--c); transform-origin: left; transform: scaleX(0); transition: transform .8s var(--ease), background .8s; box-shadow: 0 0 12px var(--c); }

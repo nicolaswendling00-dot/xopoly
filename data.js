@@ -252,3 +252,25 @@ const TENTATIONS = [
   { txt: 'Massage gagné à la tombola : {toi} te masse le dos pendant une minute, et tu encaisses 40 frissons.', fx: { argent: 40 } },
   { txt: 'Nuit torride en vue : {toi} te verse 20 frissons et te promet une faveur au lit.', fx: { deLautre: 20 } },
 ];
+
+// Cartes Climax, tirées seulement à la fin d'une partie en mode Escalade.
+// {moi} = celui ou celle qui jouit (pour : son genre), {toi} = l'autre.
+const CLIMAX = [
+  { pour: 'F', txt: '{toi} s’agenouille entre les cuisses de {moi} et ne s’arrête plus avant qu’elle jouisse.' },
+  { pour: 'F', txt: '{moi} s’allonge, {toi} mêle les doigts et la langue sur son clitoris, jusqu’à l’orgasme.' },
+  { pour: 'F', txt: '{moi} chevauche {toi} et prend son plaisir à son rythme, aussi longtemps qu’il le faudra.' },
+  { pour: 'F', txt: '{toi} fait l’amour à {moi} dans la position qu’elle réclame, jusqu’à ce qu’elle jouisse.' },
+  { pour: 'F', txt: '{moi} se caresse, {toi} l’embrasse partout en même temps, et personne ne s’arrête avant la fin.' },
+  { pour: 'H', txt: '{toi} prend {moi} en bouche et ne s’arrête plus avant qu’il jouisse.' },
+  { pour: 'H', txt: '{moi} s’allonge, {toi} le caresse de la main et de la langue, jusqu’à l’orgasme.' },
+  { pour: 'H', txt: '{toi} chevauche {moi} et le fait jouir à son rythme.' },
+  { pour: 'H', txt: '{toi} fait l’amour à {moi} dans la position qu’il réclame, jusqu’à ce qu’il jouisse.' },
+  { pour: 'H', txt: '{moi} se caresse, {toi} l’embrasse partout en même temps, et personne ne s’arrête avant la fin.' },
+];
+
+// Mode Escalade : la chaleur monte de 0 à 100 et fait changer de palier.
+const PALIERS = [
+  { seuil: 0, nom: 'Doux', couleur: '#f7a8c4', dit: 'Baisers, massages, confidences.' },
+  { seuil: 34, nom: 'Coquin', couleur: '#ff8a3d', dit: 'Les vêtements tombent, les mains se glissent où elles veulent.' },
+  { seuil: 67, nom: 'Brûlant', couleur: '#ff2d55', dit: 'Plus rien n’est interdit, et la fin approche.' },
+];

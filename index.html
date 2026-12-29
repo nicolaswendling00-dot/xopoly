@@ -37,9 +37,10 @@
       </div>
     </div>
     <fieldset class="niveaux">
-      <legend>Intensité des gages</legend>
+      <legend>Mode de jeu</legend>
+      <label><input type="radio" name="niveau" value="esc" checked><span><b>Escalade</b>On part doux, chaque gage fait monter la température, et la partie finit au lit.</span></label>
       <label><input type="radio" name="niveau" value="0"><span><b>Doux</b>Baisers, massages, confidences.</span></label>
-      <label><input type="radio" name="niveau" value="1" checked><span><b>Coquin</b>Vêtements qui tombent, caresses osées.</span></label>
+      <label><input type="radio" name="niveau" value="1"><span><b>Coquin</b>Vêtements qui tombent, caresses osées.</span></label>
       <label><input type="radio" name="niveau" value="2"><span><b>Brûlant</b>Sexe, caresses intimes, oral.</span></label>
     </fieldset>
     <label>Mot d’arrêt<input name="stop" maxlength="20" autocomplete="off" placeholder="Ananas" aria-describedby="stopAide"></label>
@@ -55,6 +56,10 @@
     <div class="joueur" data-j="0"><span class="nom"></span><span class="argent"><b>0</b></span><span class="lieux"></span></div>
     <button class="btn menu" id="btnMenu" aria-label="Menu"><i></i><i></i><i></i></button>
     <div class="joueur" data-j="1"><span class="nom"></span><span class="argent"><b>0</b></span><span class="lieux"></span></div>
+    <div class="thermo" id="thermo" role="progressbar" aria-label="Température" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+      <span class="nom-palier">Doux</span>
+      <div class="tube"><i class="mercure"></i></div>
+    </div>
   </header>
   <div class="scene" id="scene">
     <div class="plateau" id="plateau">

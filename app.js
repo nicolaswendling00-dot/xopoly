@@ -1,5 +1,5 @@
 const $ = (s) => document.querySelector(s);
-const CLE = 'xopoly-v2';
+const CLE = 'xopoly-v3';
 const N = CASES.length; // 40
 const B = 760;          // taille du plateau en px, avant la caméra
 const ARGENT_DEPART = 1500, SALAIRE = 200, BONUS_GAGE = 50, AMENDE_FUITE = 150, CAUTION = 50;
@@ -37,11 +37,37 @@ function pioche(nom, liste) {
   return liste[S.paquets[nom].pop()];
 }
 const lettre = (j) => (fem(j) ? 'F' : 'H');
+const escalade = () => S.mode === 'escalade';
+// Le palier courant : choisi à l'accueil, ou dicté par la chaleur en mode Escalade.
+const palier = () => (escalade() ? PALIERS.findLastIndex((p) => S.chaleur >= p.seuil) : S.niveau);
 // Coquin mélange ses gages avec les doux ; Brûlant ne garde que les siens. On ne pioche que ceux faits pour le genre du joueur.
 const gagesDuNiveau = (n, j) => GAGES.filter((g) => (g.n === n || (n === 1 && g.n === 0)) && (!g.pour || g.pour === lettre(j)));
-const piocheGage = () => pioche('gage' + S.niveau + lettre(moi()), gagesDuNiveau(S.niveau, moi()));
+const piocheGage = () => pioche('gage' + palier() + lettre(moi()), gagesDuNiveau(palier(), moi()));
 // Texte du paiement en nature d'un lieu, selon le genre du visiteur.
-const gageLieu = (c, vis) => { const g = c.gages[S.niveau]; return typeof g === 'string' ? g : g[lettre(vis)]; };
+const gageLieu = (c, vis) => { const g = c.gages[palier()]; return typeof g === 'string' ? g : g[lettre(vis)]; };
+
+const CHAUD = { nature: 9, loyer: 2, gage: 5, fuite: 1, taxe: 5, pause: 2, depart: 3, tour: 2 };
+async function chauffer(quoi, receveur = null) {
+  if (!escalade() || S.fini) return;
+  const avant = palier();
+  S.chaleur = Math.min(100, S.chaleur + CHAUD[quoi]);
+  if (receveur !== null) S.envie[receveur]++;
+  majChaleur();
+  if (palier() > avant && S.chaleur < 100) {
+    const p = PALIERS[palier()];
+    await ouvrir({ titre: 'La température monte', sous: `Les gages deviennent ${p.nom.toLowerCase()}${p.nom.endsWith("x") ? "" : "s"}.`, texte: p.dit, boutons: [{ label: 'On continue' }] });
+  }
+}
+function majChaleur() {
+  const t = $('#thermo');
+  t.hidden = !escalade();
+  if (t.hidden) return;
+  const p = PALIERS[palier()];
+  t.style.setProperty('--c', p.couleur);
+  t.querySelector('.nom-palier').textContent = p.nom;
+  t.querySelector('.mercure').style.transform = `scaleX(${S.chaleur / 100})`;
+  t.setAttribute('aria-valuenow', S.chaleur);
+}
 
 const possedes = (j, type) => CASES.filter((c, i) => c.type === type && S.proprios[i] === j).length;
 const groupeComplet = (j, g) => CASES.every((c, i) => c.g !== g || S.proprios[i] === j);
@@ -181,7 +207,7 @@ async function avancer(n) {
     j.pos = (j.pos + pas + N) % N;
     camera('zoom', j.pos);
     await sauter(S.tour, j.pos, 260, s === Math.abs(n) - 1);
-    if (j.pos === 0 && pas > 0) { crediter(S.tour, SALAIRE); dire(`${j.nom} passe par le Départ : +${SALAIRE}.`); }
+    if (j.pos === 0 && pas > 0) { crediter(S.tour, SALAIRE); dire(`${j.nom} passe par le Départ : +${SALAIRE}.`); await chauffer('depart'); }
   }
   cases[j.pos].classList.remove('flash'); void cases[j.pos].offsetWidth; cases[j.pos].classList.add('flash');
 }
@@ -397,7 +423,8 @@ async function lancer() {
     await avancer(a + b);
     await attendre(300);
     await resoudre();
-    if (S.joueurs.some((x) => x.argent < 0) || !double || j.menottes) break;
+    await chauffer('tour');
+    if (S.joueurs.some((x) => x.argent < 0) || S.chaleur >= 100 || !double || j.menottes) break;
     sauver(); majJoueurs();
     dire(`Double : ${j.nom} rejoue.`);
     await attendre(700);
@@ -435,6 +462,7 @@ async function tirerGage(recompense = true) {
   });
   if (v === 'ok' && recompense) crediter(S.tour, BONUS_GAGE);
   if (v === 'fuite') { payer(S.tour, AMENDE_FUITE, 1 - S.tour); dire(`${moi().nom} se défile et paie ${AMENDE_FUITE}.`); }
+  await chauffer(v === 'ok' ? 'gage' : 'fuite');
 }
 
 async function resoudre() {
@@ -447,9 +475,11 @@ async function resoudre() {
       const v = await ouvrir({ titre: c.nom, sous: `Paie ${c.montant} frissons à la banque, ou :`, texte: fmt(c.alt),
         boutons: [{ label: 'Payer en nature', v: 'nature' }, { label: `Payer ${c.montant}`, v: 'payer' }] });
       if (v === 'payer') payer(S.tour, c.montant);
-      return;
+      return chauffer(v === 'payer' ? 'fuite' : 'taxe');
     }
-    case 'pause': return ouvrir({ titre: c.nom, texte: fmt(c.txt), minuteur: 30, boutons: [{ label: 'Avec plaisir' }] });
+    case 'pause':
+      await ouvrir({ titre: c.nom, texte: fmt(c.txt), minuteur: 30, boutons: [{ label: 'Avec plaisir' }] });
+      return chauffer('pause');
     case 'allez':
       await ouvrir({ titre: 'Pensées trop coquines', sous: `${j.nom} part en Abstinence, sans passer par le Départ.`, boutons: [{ label: 'Se calmer un peu' }] });
       return auxMenottes();
@@ -478,6 +508,7 @@ async function resoudrePropriete(i) {
   });
   if (v === 'payer') payer(S.tour, loyer, p);
   else dire(`${j.nom} a payé en nature.`);
+  await chauffer(v === 'payer' ? 'loyer' : 'nature', v === 'payer' ? null : p);
 }
 
 async function tirerTentation() {
@@ -499,21 +530,36 @@ async function tirerTentation() {
 
 /* ---------- Fin ---------- */
 function verifierFin() {
+  if (escalade() && S.chaleur >= 100) { terminer(patrimoine(0) >= patrimoine(1) ? 0 : 1, 'Le thermomètre est au bout.'); return true; }
   const ruine = S.joueurs.findIndex((j) => j.argent < 0);
   if (ruine < 0) return false;
   terminer(1 - ruine, `${S.joueurs[ruine].nom} n’a plus un frisson.`);
   return true;
 }
+// Le climax revient à qui a le plus reçu en nature ; à égalité, à celui qui ne joue pas ce tour.
+function receveurClimax() {
+  const [a, b] = S.envie;
+  return a === b ? 1 - S.tour : (a > b ? 0 : 1);
+}
 function terminer(g, raison) {
-  S.fini = { g, raison, gage: pioche('gagefin' + lettre(S.joueurs[1 - g]), gagesDuNiveau(Math.min(2, S.niveau + 1), S.joueurs[1 - g])).txt };
+  if (escalade()) {
+    const r = receveurClimax();
+    S.fini = { g, r, raison, carte: pioche('climax' + lettre(S.joueurs[r]), CLIMAX.filter((c) => c.pour === lettre(S.joueurs[r]))).txt };
+  } else {
+    S.fini = { g, raison, carte: pioche('gagefin' + lettre(S.joueurs[1 - g]), gagesDuNiveau(Math.min(2, S.niveau + 1), S.joueurs[1 - g])).txt };
+  }
   sauver(); afficherFin();
 }
 function afficherFin() {
-  const g = S.joueurs[S.fini.g], p = S.joueurs[1 - S.fini.g];
-  document.documentElement.style.setProperty('--vif', `var(--j${S.fini.g})`);
-  $('#finTitre').textContent = `${g.nom} gagne`;
-  $('#finTexte').textContent = `${S.fini.raison} ${p.nom} est à sa merci pour le reste de la soirée. Première faveur due :`;
-  $('#finCarte').textContent = avec(S.fini.gage, p, g);
+  const { r } = S.fini;
+  const esc = r !== undefined;
+  const vedette = S.joueurs[esc ? r : S.fini.g], autre = S.joueurs[1 - (esc ? r : S.fini.g)];
+  document.documentElement.style.setProperty('--vif', `var(--j${esc ? r : S.fini.g})`);
+  $('#finTitre').textContent = esc ? 'Climax' : `${vedette.nom} gagne`;
+  $('#finTexte').textContent = esc
+    ? `${S.fini.raison} ${avec('{moi} a été {1:chauffé|chauffée} toute la soirée sans jamais aller au bout. C’est à {lui1}.', vedette, autre)}`
+    : `${S.fini.raison} ${autre.nom} est à sa merci pour le reste de la soirée. Première faveur due :`;
+  $('#finCarte').textContent = esc ? avec(S.fini.carte, vedette, autre) : avec(S.fini.carte, autre, vedette);
   montrer('fin');
 }
 
@@ -528,6 +574,7 @@ function demarrer() {
   montrer('jeu');
   construirePlateau();
   majTour();
+  majChaleur();
   // Entrée : le plateau arrive de haut, vu de face, puis se couche.
   const p = $('#plateau');
   p.style.transition = 'none';
@@ -547,7 +594,8 @@ $('#formNouvelle').onsubmit = (e) => {
   const noms = [propre(f.get('j1')) || 'Joueur 1', propre(f.get('j2')) || 'Joueur 2'];
   S = {
     joueurs: noms.map((nom, k) => ({ nom, genre: f.get('g' + (k + 1)), argent: ARGENT_DEPART, pos: 0, menottes: false, libere: 0 })),
-    tour: hasard(2), proprios: {}, niveau: +f.get('niveau'), stop: propre(f.get('stop')) || 'Ananas', paquets: {}, fini: null, des: 7,
+    tour: hasard(2), proprios: {}, stop: propre(f.get('stop')) || 'Ananas', paquets: {}, fini: null, des: 7,
+    mode: f.get('niveau') === 'esc' ? 'escalade' : 'fixe', niveau: +f.get('niveau') || 0, chaleur: 0, envie: [0, 0],
   };
   sauver(); demarrer();
 };
@@ -570,7 +618,7 @@ $('#reprendre').onclick = () => (S.fini ? afficherFin() : demarrer());
 $('#btnMenu').onclick = async () => {
   if (occupe) return;
   const v = await ouvrir({
-    titre: 'Menu', sous: `Mot d’arrêt : ${S.stop}. Intensité : ${['douce', 'coquine', 'brûlante'][S.niveau]}.`,
+    titre: 'Menu', sous: `Mot d’arrêt : ${S.stop}. Palier ${PALIERS[palier()].nom.toLowerCase()}${escalade() ? `, escalade à ${S.chaleur} sur 100` : ''}.`,
     boutons: [{ label: 'Continuer la partie' }, { label: 'Finir, le plus riche gagne', v: 'fin' }, { label: 'Abandonner et revenir à l’accueil', v: 'quitter' }],
   });
   if (v === 'fin') { const g = patrimoine(0) >= patrimoine(1) ? 0 : 1; terminer(g, `${S.joueurs[g].nom} a le plus gros patrimoine, ${patrimoine(g)} frissons.`); }
